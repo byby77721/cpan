@@ -63,30 +63,31 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafy
       return;
     }
 
-    var callbackName = 'meetingControllerCallback' + Date.now() + Math.floor(Math.random() * 1000);
-    var query = ['action=' + encodeURIComponent(action), 'callback=' + encodeURIComponent(callbackName)];
+    if (typeof fetch !== 'function' || typeof AbortController === 'undefined') {
+      var browserError = { message: 'Browser ini tidak mendukung koneksi aman ke Apps Script. Perbarui browser Android lalu coba lagi.' };
+      showError(browserError);
+      if (onFailure) onFailure(browserError);
+      return;
+    }
+
+    var query = ['action=' + encodeURIComponent(action)];
     Object.keys(params || {}).forEach(function (key) {
       query.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]));
     });
-    var request = document.createElement('script');
-    var finished = false;
-    var timeout = window.setTimeout(function () {
-      finish();
-      var timeoutError = { message: 'API tidak merespons. Periksa URL Web App dan akses deployment.' };
-      showError(timeoutError);
-      if (onFailure) onFailure(timeoutError);
-    }, 15000);
-
-    function finish() {
-      if (finished) return;
-      finished = true;
-      window.clearTimeout(timeout);
-      delete window[callbackName];
-      request.remove();
-    }
-
-    window[callbackName] = function (data) {
-      finish();
+    var abortController = new AbortController();
+    var timeout = window.setTimeout(function () { abortController.abort(); }, 20000);
+    fetch(apiBaseUrl + '?' + query.join('&'), {
+      method: 'GET',
+      mode: 'cors',
+      credentials: 'omit',
+      cache: 'no-store',
+      signal: abortController.signal
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.json();
+      })
+      .then(function (data) {
       if (data.error) {
         var apiError = { message: data.error };
         showError(apiError);
@@ -100,15 +101,17 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafy
         return;
       }
       onSuccess(data);
-    };
-    request.onerror = function () {
-      finish();
-      var networkError = { message: 'Tidak dapat menghubungi API Apps Script.' };
-      showError(networkError);
-      if (onFailure) onFailure(networkError);
-    };
-    request.src = apiBaseUrl + '?' + query.join('&');
-    document.head.appendChild(request);
+      })
+      .catch(function (error) {
+        var networkError = {
+          message: error.name === 'AbortError'
+            ? 'Koneksi ke Apps Script timeout. Periksa jaringan Android.'
+            : 'Koneksi API gagal: ' + error.message + '. Periksa URL Web App dan izin aksesnya.'
+        };
+        showError(networkError);
+        if (onFailure) onFailure(networkError);
+      })
+      .finally(function () { window.clearTimeout(timeout); });
   }
 
   function loadLinks() {
