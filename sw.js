@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meeting-controller-v1';
+const CACHE_NAME = 'meeting-controller-v2';
 const APP_FILES = [
   './',
   './index.html',
