@@ -1,6 +1,7 @@
 // Tempel URL Web App dari Apps Script di antara tanda kutip.
 // Gunakan URL dasar yang berakhir dengan /exec, tanpa tambahan ?page=controller.
 var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafyKM16X-eCLJmQQuy_BZ0__IoC7UOd8ga8s3GER3porz/exec';
+var MAIN_PAGE_URL = 'https://private.coding-class.my.id/';
 
 (function () {
   if (window.__meetingControllerStarted) return;
@@ -19,7 +20,10 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafy
   var openAddDialogButton = document.getElementById('open-add-dialog');
   var closeAddDialogButton = document.getElementById('close-add-dialog');
   var cancelAddLinkButton = document.getElementById('cancel-add-link');
+  var copyMainPageButton = document.getElementById('copy-main-page');
+  var installAppButton = document.getElementById('install-app');
   var apiBaseUrl = API_URL.trim().replace(/\/+$/, '');
+  var deferredInstallPrompt = null;
 
   function api(action, params, onSuccess, onFailure) {
     if (apiBaseUrl === 'PASTE_URL_WEB_APP_APPS_SCRIPT_DI_SINI') {
@@ -372,6 +376,28 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafy
   }
 
   refreshButton.addEventListener('click', loadLinks);
+  copyMainPageButton.addEventListener('click', function () {
+    copyMeetingUrl(MAIN_PAGE_URL).then(function () {
+      copyMainPageButton.textContent = 'Copied';
+      notice.textContent = 'Link halaman utama berhasil disalin.';
+      window.setTimeout(function () { copyMainPageButton.textContent = 'Copy Main Page'; }, 1800);
+    }).catch(function () {
+      notice.textContent = 'Gagal menyalin link. Periksa izin clipboard browser.';
+    });
+  });
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installAppButton.hidden = false;
+  });
+  installAppButton.addEventListener('click', function () {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    deferredInstallPrompt.userChoice.then(function (choice) {
+      if (choice.outcome === 'accepted') installAppButton.hidden = true;
+      deferredInstallPrompt = null;
+    });
+  });
   openAddDialogButton.addEventListener('click', function () {
     dialogNotice.textContent = '';
     addLinkDialog.showModal();
@@ -407,5 +433,11 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafy
       dialogNotice.textContent = notice.textContent;
     });
   });
+  if ('serviceWorker' in navigator && window.location.protocol === 'https:' &&
+      !/^(script\.google\.com|.*\.googleusercontent\.com)$/.test(window.location.hostname)) {
+    navigator.serviceWorker.register('./sw.js').catch(function () {
+      // Controller tetap dapat digunakan jika host belum mengaktifkan service worker.
+    });
+  }
   loadLinks();
 }());
