@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <base target="_top">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="style.css">
+    <!-- APPS_SCRIPT_STYLE -->
+  </head>
+  <body>
+    <main class="shell">
+      <section class="list-card" aria-label="Daftar link meeting">
+        <div class="list-head">
+          <div><h2>Daftar link</h2><p id="summary">Memuat data...</p></div>
+          <div class="list-controls">
+            <button id="refresh" class="refresh-button" type="button">Muat ulang</button>
+            <button id="open-add-dialog" class="primary-button" type="button">Tambah link</button>
+          </div>
+        </div>
+        <p id="notice" class="notice" role="status" aria-live="polite"></p>
+        <div id="links" class="links"></div>
+      </section>
+    </main>
+    <dialog id="add-link-dialog" class="add-link-dialog" aria-labelledby="dialog-title">
+      <form id="new-link-form" class="new-link-form">
+        <header class="dialog-heading">
+          <div><p class="eyebrow">LINK MEETING</p><h2 id="dialog-title">Tambah link baru</h2><p>Link disimpan sebagai tidak aktif.</p></div>
+          <button id="close-add-dialog" class="dialog-close" type="button" aria-label="Tutup">×</button>
+        </header>
+        <label class="form-field">URL meeting<input id="new-link-url" type="url" placeholder="https://meet.google.com/..." required></label>
+        <label class="form-field">Tulisan tombol <span class="optional">Opsional</span><input id="new-link-text" type="text" maxlength="80" placeholder="Kosong = Link berikutnya"></label>
+        <p id="dialog-notice" class="dialog-notice" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="cancel-add-link" class="cancel-button" type="button">Batal</button>
+          <button id="add-link-button" class="primary-button" type="submit">Simpan link</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="script.js" defer></script>
+    <!-- APPS_SCRIPT_SCRIPT -->
+  </body>
+</html>
