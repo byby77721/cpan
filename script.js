@@ -22,6 +22,18 @@ var MAIN_PAGE_URL = 'https://private.coding-class.my.id/';
   var cancelAddLinkButton = document.getElementById('cancel-add-link');
   var copyMainPageButton = document.getElementById('copy-main-page');
   var installAppButton = document.getElementById('install-app');
+  var editLinkDialog = document.getElementById('edit-link-dialog');
+  var editLinkForm = document.getElementById('edit-link-form');
+  var editLinkUrl = document.getElementById('edit-link-url');
+  var editLinkText = document.getElementById('edit-link-text');
+  var editDialogNotice = document.getElementById('edit-dialog-notice');
+  var saveEditLinkButton = document.getElementById('save-edit-link');
+  var editingItem = null;
+  var deleteLinkDialog = document.getElementById('delete-link-dialog');
+  var deleteDialogMessage = document.getElementById('delete-dialog-message');
+  var deleteDialogNotice = document.getElementById('delete-dialog-notice');
+  var confirmDeleteButton = document.getElementById('confirm-delete-link');
+  var pendingDelete = null;
   var apiBaseUrl = API_URL.trim().replace(/\/+$/, '');
   var deferredInstallPrompt = null;
 
@@ -187,54 +199,6 @@ var MAIN_PAGE_URL = 'https://private.coding-class.my.id/';
       url.textContent = item.url;
       info.append(title, url);
 
-      var editUrlButton = document.createElement('button');
-      editUrlButton.type = 'button';
-      editUrlButton.className = 'small-button edit-url-button';
-      editUrlButton.textContent = 'Edit URL';
-      var urlEdit = document.createElement('div');
-      urlEdit.className = 'url-edit';
-      var urlInput = document.createElement('input');
-      urlInput.type = 'url';
-      urlInput.value = item.url;
-      urlInput.setAttribute('aria-label', 'Edit URL ' + (item.buttonText || 'Link ' + (index + 1)));
-      var saveUrlButton = document.createElement('button');
-      saveUrlButton.type = 'button';
-      saveUrlButton.className = 'small-button save-url';
-      saveUrlButton.textContent = 'Simpan';
-      var cancelUrlButton = document.createElement('button');
-      cancelUrlButton.type = 'button';
-      cancelUrlButton.className = 'small-button cancel-url';
-      cancelUrlButton.textContent = 'Batal';
-      editUrlButton.addEventListener('click', function () {
-        urlEdit.classList.add('visible');
-        editUrlButton.hidden = true;
-        urlInput.focus();
-      });
-      cancelUrlButton.addEventListener('click', function () {
-        urlInput.value = item.url;
-        urlEdit.classList.remove('visible');
-        editUrlButton.hidden = false;
-      });
-      saveUrlButton.addEventListener('click', function () {
-        var changedUrl = urlInput.value.trim();
-        if (!/^https?:\/\//i.test(changedUrl)) {
-          notice.textContent = 'URL harus diawali http:// atau https://.';
-          urlInput.focus();
-          return;
-        }
-        saveUrlButton.disabled = true;
-        notice.textContent = 'Menyimpan URL...';
-        api('updateLink', { row: item.row, url: changedUrl }, function () {
-          item.url = changedUrl;
-          url.textContent = changedUrl;
-          urlEdit.classList.remove('visible');
-          editUrlButton.hidden = false;
-          notice.textContent = 'URL link berhasil diperbarui.';
-        }, function () { saveUrlButton.disabled = false; });
-      });
-      urlEdit.append(urlInput, saveUrlButton, cancelUrlButton);
-      info.append(editUrlButton, urlEdit);
-
       var actions = document.createElement('div');
       actions.className = 'link-actions';
       var copyButton = document.createElement('button');
@@ -252,33 +216,18 @@ var MAIN_PAGE_URL = 'https://private.coding-class.my.id/';
         });
       });
 
-      var textEditor = document.createElement('label');
-      textEditor.className = 'text-editor';
-      textEditor.appendChild(document.createTextNode('TULISAN TOMBOL'));
-      var textInput = document.createElement('input');
-      textInput.type = 'text';
-      textInput.maxLength = 80;
-      textInput.value = item.buttonText || '';
-      textInput.placeholder = 'Kosong = Link ' + (index + 1);
-      textInput.setAttribute('aria-label', 'Tulisan tombol untuk ' + (item.buttonText || 'Link ' + (index + 1)));
-      textEditor.appendChild(textInput);
-      textInput.addEventListener('change', function () {
-        var newText = textInput.value.trim();
-        textInput.disabled = true;
-        notice.textContent = 'Menyimpan tulisan tombol...';
-        api('setButtonText', { row: item.row, value: newText }, function () {
-          item.buttonText = newText;
-          name.textContent = newText || 'Link ' + (index + 1);
-          var linkLabel = newText || 'Link ' + (index + 1);
-          textInput.setAttribute('aria-label', 'Tulisan tombol untuk ' + linkLabel);
-          activeButton.setAttribute('aria-label', 'Status ' + linkLabel + ': ' + activeButton.textContent + '. Klik untuk mengubah status.');
-          onMeetingCheckbox.setAttribute('aria-label', 'Tandai On meeting untuk ' + linkLabel);
-          copyButton.setAttribute('aria-label', 'Salin URL ' + linkLabel);
-          deleteButton.setAttribute('aria-label', 'Hapus ' + linkLabel);
-          notice.textContent = 'Tulisan tombol berhasil disimpan.';
-        }, function () {
-          textInput.disabled = false;
-        });
+      var editButton = document.createElement('button');
+      editButton.type = 'button';
+      editButton.className = 'small-button';
+      editButton.textContent = 'Edit';
+      editButton.setAttribute('aria-label', 'Edit ' + (item.buttonText || 'Link ' + (index + 1)));
+      editButton.addEventListener('click', function () {
+        editingItem = { item: item, index: index, name: name, url: url, activeButton: activeButton, onMeetingCheckbox: onMeetingCheckbox, copyButton: copyButton, deleteButton: deleteButton };
+        editLinkUrl.value = item.url;
+        editLinkText.value = item.buttonText || '';
+        editDialogNotice.textContent = '';
+        editLinkDialog.showModal();
+        editLinkUrl.focus();
       });
 
       var activeButton = document.createElement('button');
@@ -336,17 +285,13 @@ var MAIN_PAGE_URL = 'https://private.coding-class.my.id/';
       deleteButton.textContent = 'Hapus';
       deleteButton.setAttribute('aria-label', 'Hapus ' + (item.buttonText || 'Link ' + (index + 1)));
       deleteButton.addEventListener('click', function () {
-        if (!window.confirm('Hapus link ini dari spreadsheet? Tindakan ini tidak dapat dibatalkan.')) return;
-        deleteButton.disabled = true;
-        notice.textContent = 'Menghapus link...';
-        api('deleteLink', { row: item.row }, function () {
-          row.remove();
-          updateListSummary();
-          notice.textContent = 'Link berhasil dihapus.';
-        }, function () { deleteButton.disabled = false; });
+        pendingDelete = { item: item, row: row, button: deleteButton };
+        deleteDialogMessage.textContent = '“' + (item.buttonText || 'Link ' + (index + 1)) + '” akan dihapus dari spreadsheet. Tindakan ini tidak dapat dibatalkan.';
+        deleteDialogNotice.textContent = '';
+        deleteLinkDialog.showModal();
       });
-      actions.append(copyButton, activeButton, onMeetingControl, deleteButton);
-      row.append(info, textEditor, actions);
+      actions.append(editButton, copyButton, activeButton, onMeetingControl, deleteButton);
+      row.append(info, actions);
       linksContainer.appendChild(row);
     });
   }
@@ -405,6 +350,54 @@ var MAIN_PAGE_URL = 'https://private.coding-class.my.id/';
   });
   closeAddDialogButton.addEventListener('click', function () { addLinkDialog.close(); });
   cancelAddLinkButton.addEventListener('click', function () { addLinkDialog.close(); });
+  document.getElementById('close-edit-dialog').addEventListener('click', function () { editLinkDialog.close(); });
+  document.getElementById('cancel-edit-link').addEventListener('click', function () { editLinkDialog.close(); });
+  editLinkForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    if (!editingItem) return;
+    var changedUrl = editLinkUrl.value.trim();
+    var changedText = editLinkText.value.trim();
+    if (!/^https?:\/\//i.test(changedUrl)) { editDialogNotice.textContent = 'URL harus diawali http:// atau https://.'; editLinkUrl.focus(); return; }
+    var target = editingItem;
+    saveEditLinkButton.disabled = true;
+    saveEditLinkButton.textContent = 'Menyimpan...';
+    editDialogNotice.textContent = 'Menyimpan perubahan...';
+    function finishSave() {
+      target.item.url = changedUrl;
+      target.item.buttonText = changedText;
+      target.url.textContent = changedUrl;
+      target.name.textContent = changedText || 'Link ' + (target.index + 1);
+      var label = changedText || 'Link ' + (target.index + 1);
+      target.activeButton.setAttribute('aria-label', 'Status ' + label + ': ' + target.activeButton.textContent + '. Klik untuk mengubah status.');
+      target.onMeetingCheckbox.setAttribute('aria-label', 'Tandai On meeting untuk ' + label);
+      target.copyButton.setAttribute('aria-label', 'Salin URL ' + label);
+      target.deleteButton.setAttribute('aria-label', 'Hapus ' + label);
+      notice.textContent = 'Link berhasil diperbarui.';
+      editLinkDialog.close(); editingItem = null;
+      saveEditLinkButton.disabled = false; saveEditLinkButton.textContent = 'Simpan perubahan';
+    }
+    function failedSave() {
+      saveEditLinkButton.disabled = false; saveEditLinkButton.textContent = 'Simpan perubahan';
+      editDialogNotice.textContent = notice.textContent || 'Gagal menyimpan perubahan.';
+    }
+    function saveText() {
+      if (changedText === target.item.buttonText) return finishSave();
+      api('setButtonText', { row: target.item.row, value: changedText }, finishSave, failedSave);
+    }
+    if (changedUrl !== target.item.url) api('updateLink', { row: target.item.row, url: changedUrl }, saveText, failedSave);
+    else saveText();
+  });
+  document.getElementById('cancel-delete-link').addEventListener('click', function () { deleteLinkDialog.close(); pendingDelete = null; });
+  confirmDeleteButton.addEventListener('click', function () {
+    if (!pendingDelete) return;
+    var target = pendingDelete;
+    confirmDeleteButton.disabled = true;
+    deleteDialogNotice.textContent = 'Menghapus link...';
+    api('deleteLink', { row: target.item.row }, function () {
+      target.row.remove(); updateListSummary(); notice.textContent = 'Link berhasil dihapus.';
+      deleteLinkDialog.close(); pendingDelete = null; confirmDeleteButton.disabled = false;
+    }, function () { confirmDeleteButton.disabled = false; deleteDialogNotice.textContent = notice.textContent || 'Gagal menghapus link.'; });
+  });
   addLinkDialog.addEventListener('cancel', function (event) {
     // Dialog hanya ditutup melalui tombol X atau Batal.
     event.preventDefault();
