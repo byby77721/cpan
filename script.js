@@ -22,6 +22,34 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafy
   var apiBaseUrl = API_URL.trim().replace(/\/+$/, '');
 
   function api(action, params, onSuccess, onFailure) {
+    // Gunakan bridge native pada halaman Apps Script agar tidak bergantung
+    // pada redirect JSONP/cookie lintas domain, yang sering bermasalah di mobile.
+    if (window.google && google.script && google.script.run) {
+      var runner = google.script.run
+        .withSuccessHandler(function (result) {
+          onSuccess(action === 'controllerLinks' ? { links: result || [] } : { success: true, result: result });
+        })
+        .withFailureHandler(function (error) {
+          var bridgeError = { message: error && error.message ? error.message : 'Apps Script gagal menjalankan permintaan.' };
+          showError(bridgeError);
+          if (onFailure) onFailure(bridgeError);
+        });
+
+      if (action === 'controllerLinks') runner.getMeetingLinksForController();
+      else if (action === 'setLinkOnMeeting') runner.setMeetingLinkOnMeeting(Number(params.row), Boolean(params.value));
+      else if (action === 'setActive') runner.setMeetingLinkActive(Number(params.row), Boolean(params.value));
+      else if (action === 'setButtonText') runner.setMeetingLinkButtonText(Number(params.row), String(params.value || ''));
+      else if (action === 'addLink') runner.addMeetingLink(String(params.url || ''), String(params.buttonText || ''));
+      else if (action === 'updateLink') runner.updateMeetingLink(Number(params.row), String(params.url || ''));
+      else if (action === 'deleteLink') runner.deleteMeetingLink(Number(params.row));
+      else {
+        var actionError = { message: 'Aksi controller tidak dikenal: ' + action };
+        showError(actionError);
+        if (onFailure) onFailure(actionError);
+      }
+      return;
+    }
+
     if (apiBaseUrl === 'PASTE_URL_WEB_APP_APPS_SCRIPT_DI_SINI') {
       var configError = { message: 'Tempel URL Web App Apps Script di variabel API_URL pada baris teratas script.js.' };
       showError(configError);
