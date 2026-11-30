@@ -41,7 +41,19 @@
         </div>
       </form>
     </dialog>
-    <script src="script.js?v=20261130-pwa" defer></script>
+    <dialog id="edit-link-dialog" class="add-link-dialog" aria-labelledby="edit-dialog-title">
+      <form id="edit-link-form" class="new-link-form">
+        <header class="dialog-heading"><div><p class="eyebrow">EDIT LINK</p><h2 id="edit-dialog-title">Ubah link</h2><p>Perbarui URL dan tulisan tombol.</p></div><button id="close-edit-dialog" class="dialog-close" type="button" aria-label="Tutup">×</button></header>
+        <label class="form-field">URL meeting<input id="edit-link-url" type="url" required></label>
+        <label class="form-field">Tulisan tombol <span class="optional">Opsional</span><input id="edit-link-text" type="text" maxlength="80" placeholder="Kosong = Link berikutnya"></label>
+        <p id="edit-dialog-notice" class="dialog-notice" role="status" aria-live="polite"></p>
+        <div class="dialog-actions"><button id="cancel-edit-link" class="cancel-button" type="button">Batal</button><button id="save-edit-link" class="primary-button" type="submit">Simpan perubahan</button></div>
+      </form>
+    </dialog>
+    <dialog id="delete-link-dialog" class="confirm-dialog" aria-labelledby="delete-dialog-title">
+      <div class="confirm-content"><p class="eyebrow">KONFIRMASI</p><h2 id="delete-dialog-title">Hapus link?</h2><p id="delete-dialog-message">Link ini akan dihapus dari spreadsheet.</p><p id="delete-dialog-notice" class="dialog-notice" role="status" aria-live="polite"></p><div class="dialog-actions"><button id="cancel-delete-link" class="cancel-button" type="button">Batal</button><button id="confirm-delete-link" class="delete-link" type="button">Hapus link</button></div></div>
+    </dialog>
+    <script src="script.js?v=20261130-edit-dialog" defer></script>
     <!-- APPS_SCRIPT_SCRIPT -->
   </body>
 </html>
