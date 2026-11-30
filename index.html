@@ -4,6 +4,9 @@
     <base target="_top">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1020">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="stylesheet" href="style.css">
     <!-- APPS_SCRIPT_STYLE -->
   </head>
@@ -13,6 +16,8 @@
         <div class="list-head">
           <div><h2>Daftar link</h2><p id="summary">Memuat data...</p></div>
           <div class="list-controls">
+            <button id="copy-main-page" class="refresh-button" type="button">Copy Main Page</button>
+            <button id="install-app" class="primary-button install-app-button" type="button" hidden>Install App</button>
             <button id="refresh" class="refresh-button" type="button">Muat ulang</button>
             <button id="open-add-dialog" class="primary-button" type="button">Tambah link</button>
           </div>
@@ -36,7 +41,7 @@
         </div>
       </form>
     </dialog>
-    <script src="script.js?v=20261130-mobile-api" defer></script>
+    <script src="script.js?v=20261130-pwa" defer></script>
     <!-- APPS_SCRIPT_SCRIPT -->
   </body>
 </html>
