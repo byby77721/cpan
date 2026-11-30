@@ -22,34 +22,6 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafy
   var apiBaseUrl = API_URL.trim().replace(/\/+$/, '');
 
   function api(action, params, onSuccess, onFailure) {
-    // Gunakan bridge native pada halaman Apps Script agar tidak bergantung
-    // pada redirect JSONP/cookie lintas domain, yang sering bermasalah di mobile.
-    if (window.google && google.script && google.script.run) {
-      var runner = google.script.run
-        .withSuccessHandler(function (result) {
-          onSuccess(action === 'controllerLinks' ? { links: result || [] } : { success: true, result: result });
-        })
-        .withFailureHandler(function (error) {
-          var bridgeError = { message: error && error.message ? error.message : 'Apps Script gagal menjalankan permintaan.' };
-          showError(bridgeError);
-          if (onFailure) onFailure(bridgeError);
-        });
-
-      if (action === 'controllerLinks') runner.getMeetingLinksForController();
-      else if (action === 'setLinkOnMeeting') runner.setMeetingLinkOnMeeting(Number(params.row), Boolean(params.value));
-      else if (action === 'setActive') runner.setMeetingLinkActive(Number(params.row), Boolean(params.value));
-      else if (action === 'setButtonText') runner.setMeetingLinkButtonText(Number(params.row), String(params.value || ''));
-      else if (action === 'addLink') runner.addMeetingLink(String(params.url || ''), String(params.buttonText || ''));
-      else if (action === 'updateLink') runner.updateMeetingLink(Number(params.row), String(params.url || ''));
-      else if (action === 'deleteLink') runner.deleteMeetingLink(Number(params.row));
-      else {
-        var actionError = { message: 'Aksi controller tidak dikenal: ' + action };
-        showError(actionError);
-        if (onFailure) onFailure(actionError);
-      }
-      return;
-    }
-
     if (apiBaseUrl === 'PASTE_URL_WEB_APP_APPS_SCRIPT_DI_SINI') {
       var configError = { message: 'Tempel URL Web App Apps Script di variabel API_URL pada baris teratas script.js.' };
       showError(configError);
@@ -63,31 +35,13 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafy
       return;
     }
 
-    if (typeof fetch !== 'function' || typeof AbortController === 'undefined') {
-      var browserError = { message: 'Browser ini tidak mendukung koneksi aman ke Apps Script. Perbarui browser Android lalu coba lagi.' };
-      showError(browserError);
-      if (onFailure) onFailure(browserError);
-      return;
-    }
-
     var query = ['action=' + encodeURIComponent(action)];
     Object.keys(params || {}).forEach(function (key) {
       query.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]));
     });
-    var abortController = new AbortController();
-    var timeout = window.setTimeout(function () { abortController.abort(); }, 20000);
-    fetch(apiBaseUrl + '?' + query.join('&'), {
-      method: 'GET',
-      mode: 'cors',
-      credentials: 'omit',
-      cache: 'no-store',
-      signal: abortController.signal
-    })
-      .then(function (response) {
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        return response.json();
-      })
-      .then(function (data) {
+    var requestUrl = apiBaseUrl + '?' + query.join('&');
+
+    function handleResponse(data) {
       if (data.error) {
         var apiError = { message: data.error };
         showError(apiError);
@@ -95,23 +49,77 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbyfZ_QzyxqxlxetglJGVaDafy
         return;
       }
       if (action !== 'controllerLinks' && data.success !== true) {
-        var versionError = { message: 'API Apps Script belum mendukung operasi ini. Perbarui code.gs, simpan, lalu deploy sebagai versi baru.' };
+        var versionError = { message: 'API Apps Script belum mendukung operasi ini. Deploy versi terbaru code.gs.' };
         showError(versionError);
         if (onFailure) onFailure(versionError);
         return;
       }
       onSuccess(data);
-      })
-      .catch(function (error) {
-        var networkError = {
-          message: error.name === 'AbortError'
-            ? 'Koneksi ke Apps Script timeout. Periksa jaringan Android.'
-            : 'Koneksi API gagal: ' + error.message + '. Periksa URL Web App dan izin aksesnya.'
+    }
+
+    function handleNetworkError(error) {
+      var networkError = {
+        message: error && error.name === 'AbortError'
+          ? 'Koneksi Apps Script timeout. Periksa jaringan Android.'
+          : 'Koneksi API gagal. Periksa URL Web App dan izin aksesnya.'
+      };
+      showError(networkError);
+      if (onFailure) onFailure(networkError);
+    }
+
+    function requestJsonp() {
+      return new Promise(function (resolve, reject) {
+        var callbackName = 'controllerFallback_' + Date.now() + Math.floor(Math.random() * 1000);
+        var request = document.createElement('script');
+        var finished = false;
+        var timeout = window.setTimeout(function () {
+          finish();
+          reject(new Error('JSONP timeout'));
+        }, 15000);
+
+        function finish() {
+          if (finished) return;
+          finished = true;
+          window.clearTimeout(timeout);
+          delete window[callbackName];
+          request.remove();
+        }
+
+        window[callbackName] = function (data) {
+          finish();
+          resolve(data);
         };
-        showError(networkError);
-        if (onFailure) onFailure(networkError);
+        request.onerror = function () {
+          finish();
+          reject(new Error('JSONP blocked'));
+        };
+        request.src = requestUrl + '&callback=' + encodeURIComponent(callbackName);
+        document.head.appendChild(request);
+      });
+    }
+
+    if (typeof fetch === 'function' && typeof AbortController !== 'undefined') {
+      var abortController = new AbortController();
+      var timeout = window.setTimeout(function () { abortController.abort(); }, 20000);
+      fetch(requestUrl, {
+        method: 'GET',
+        mode: 'cors',
+        credentials: 'omit',
+        cache: 'no-store',
+        signal: abortController.signal
       })
-      .finally(function () { window.clearTimeout(timeout); });
+        .then(function (response) {
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          return response.json();
+        })
+        .then(handleResponse)
+        .catch(function () {
+          return requestJsonp().then(handleResponse).catch(handleNetworkError);
+        })
+        .finally(function () { window.clearTimeout(timeout); });
+    } else {
+      requestJsonp().then(handleResponse).catch(handleNetworkError);
+    }
   }
 
   function loadLinks() {
