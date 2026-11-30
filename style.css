@@ -33,6 +33,7 @@ h1 { margin: 0; font-size: clamp(34px, 7vw, 46px); letter-spacing: -.055em; }
 .primary-button { min-height: 40px; padding: 0 15px; border: 1px solid #7bd8ad; border-radius: 10px; background: #a3f2ce; color: #10251e; font: inherit; font-size: 12px; font-weight: 750; white-space: nowrap; cursor: pointer; }
 .primary-button:hover { background: #bdf8dc; }
 .primary-button:disabled { cursor: wait; opacity: .55; }
+.install-app-button[hidden] { display: none; }
 .list-head { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 2px 2px 18px; border-bottom: 1px solid #29334a; }
 h2 { margin: 0; font-size: 16px; }
 .list-head p { margin: 5px 0 0; color: #8996af; font-size: 12px; }
@@ -78,4 +79,4 @@ h2 { margin: 0; font-size: 16px; }
 .delete-link:hover { background: #4a2939; }
 .empty { padding: 28px 8px; color: #9aa6bd; text-align: center; font-size: 13px; }
 .footnote { margin: 16px 4px 0; color: #74819a; font-size: 11px; text-align: center; }
-@media (max-width: 680px) { .shell { width: min(100% - 28px, 820px); padding-top: 18px; } .list-card { padding: 16px; } .list-head { flex-wrap: wrap; gap: 14px; } .list-controls { gap: 6px; margin-left: auto; } .list-controls button { padding: 0 9px; font-size: 10px; } .new-link-form { gap: 15px; padding: 20px; } .dialog-actions button { width: auto; } .link-row { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 10px; padding: 13px; } .text-editor { grid-column: 1 / -1; grid-row: 2; } .link-actions { grid-column: 1 / -1; grid-row: 3; justify-content: flex-end; flex-wrap: wrap; } .status-button, .copy-button, .delete-link { padding: 0 10px; font-size: 10px; } }
+@media (max-width: 680px) { .shell { width: min(100% - 28px, 820px); padding-top: 18px; } .list-card { padding: 16px; } .list-head { flex-wrap: wrap; gap: 14px; } .list-controls { gap: 6px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; } .list-controls button { padding: 0 9px; font-size: 10px; } .new-link-form { gap: 15px; padding: 20px; } .dialog-actions button { width: auto; } .link-row { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 10px; padding: 13px; } .text-editor { grid-column: 1 / -1; grid-row: 2; } .link-actions { grid-column: 1 / -1; grid-row: 3; justify-content: flex-end; flex-wrap: wrap; } .status-button, .copy-button, .delete-link { padding: 0 10px; font-size: 10px; } }
